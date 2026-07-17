@@ -38,11 +38,11 @@ android {
     namespace = "org.kde.kdeconnect_tp"
     compileSdk = 37
     defaultConfig {
-        applicationId = "org.kde.kdeconnect_tp"
+        applicationId = "dev.caelestia.link"
         minSdk = 23
         targetSdk = 35
         versionCode = 13509
-        versionName = "1.35.9"
+        versionName = "0.1.0"
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     buildFeatures {

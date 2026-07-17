@@ -20,7 +20,6 @@ import org.json.JSONObject
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.helpers.getLocalIpAddress
 import org.kde.kdeconnect.plugins.Plugin
-import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 import org.kde.kdeconnect.ui.AlertDialogFragment
 import org.kde.kdeconnect.ui.DeviceSettingsAlertDialogFragment
 import org.kde.kdeconnect.ui.MainActivity
@@ -29,7 +28,6 @@ import org.kde.kdeconnect.ui.StartActivityAlertDialogFragment
 import org.kde.kdeconnect_tp.BuildConfig
 import org.kde.kdeconnect_tp.R
 
-@LoadablePlugin
 class SftpPlugin : Plugin(), OnSharedPreferenceChangeListener {
     override val displayName: String
         get() = context.resources.getString(R.string.pref_plugin_sftp)

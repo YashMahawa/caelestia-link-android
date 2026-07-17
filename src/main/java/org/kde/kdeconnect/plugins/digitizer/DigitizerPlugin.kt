@@ -12,11 +12,9 @@ import android.util.Log
 import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
-import org.kde.kdeconnect.plugins.PluginFactory
 import org.kde.kdeconnect.ui.PluginSettingsFragment
 import org.kde.kdeconnect_tp.R
 
-@PluginFactory.LoadablePlugin
 class DigitizerPlugin : Plugin() {
     override val displayName: String
         get() = context.resources.getString(R.string.pref_plugin_digitizer)

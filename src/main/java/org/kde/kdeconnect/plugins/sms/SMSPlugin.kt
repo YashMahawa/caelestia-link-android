@@ -43,7 +43,6 @@ import org.kde.kdeconnect.helpers.SMSHelper.jsonArrayToAttachmentsList
 import org.kde.kdeconnect.helpers.ThreadHelper.execute
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
-import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 import org.kde.kdeconnect.plugins.sms.SmsMmsUtils.partIdToMessageAttachmentPacket
 import org.kde.kdeconnect.plugins.sms.SmsMmsUtils.sendMessage
 import org.kde.kdeconnect.plugins.telephony.TelephonyPlugin
@@ -53,7 +52,6 @@ import org.kde.kdeconnect_tp.R
 import java.util.concurrent.locks.Lock
 import java.util.concurrent.locks.ReentrantLock
 
-@LoadablePlugin
 @SuppressLint("InlinedApi")
 class SMSPlugin : Plugin() {
     private val receiver: BroadcastReceiver = object : BroadcastReceiver() {

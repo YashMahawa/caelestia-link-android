@@ -28,7 +28,6 @@ import androidx.fragment.app.DialogFragment;
 
 import org.kde.kdeconnect.NetworkPacket;
 import org.kde.kdeconnect.plugins.Plugin;
-import org.kde.kdeconnect.plugins.PluginFactory;
 import org.kde.kdeconnect.ui.MainActivity;
 import org.kde.kdeconnect.ui.PluginSettingsFragment;
 import org.kde.kdeconnect.ui.StartActivityAlertDialogFragment;
@@ -38,7 +37,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 
-@PluginFactory.LoadablePlugin
 public class RemoteKeyboardPlugin extends Plugin implements SharedPreferences.OnSharedPreferenceChangeListener {
 
     private final static String PACKET_TYPE_MOUSEPAD_REQUEST = "kdeconnect.mousepad.request";

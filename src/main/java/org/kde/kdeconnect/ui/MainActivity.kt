@@ -11,9 +11,12 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.DragAndDropPermissions
+import android.view.DragEvent
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -45,6 +48,7 @@ import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.extensions.setOnApplyWindowInsetsListenerCompat
 import org.kde.kdeconnect.plugins.share.ShareSettingsFragment
+import org.kde.kdeconnect.plugins.share.SharePlugin
 import org.kde.kdeconnect.ui.about.AboutFragment
 import org.kde.kdeconnect.ui.about.getApplicationAboutData
 import org.kde.kdeconnect_tp.R
@@ -63,6 +67,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     private val binding by lazy { ActivityMainBinding.inflate(layoutInflater) }
     private val mNavigationView: NavigationView by lazy { binding.navigationDrawer }
     private var mDrawerLayout: DrawerLayout? = null
+    private var dragPermissions: DragAndDropPermissions? = null
 
     private lateinit var mNavViewDeviceName: TextView
 
@@ -98,6 +103,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         val root = binding.root
         setContentView(root)
         mDrawerLayout = root as? DrawerLayout
+        installDropShare()
 
         // Pad the drawer header directly: DrawerLayout's default child dispatch stops at
         // AppBarLayout (which consumes the insets via its own fitsSystemWindows), so neither
@@ -233,8 +239,108 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     }
 
     override fun onDestroy() {
+        dragPermissions?.release()
+        dragPermissions = null
         super.onDestroy()
         PreferenceManager.getDefaultSharedPreferences(this).unregisterOnSharedPreferenceChangeListener(this)
+    }
+
+    private fun installDropShare() {
+        binding.root.setOnDragListener { _, event ->
+            when (event.action) {
+                DragEvent.ACTION_DRAG_STARTED -> {
+                    val accepted = linkDeviceId() != null && event.clipDescription != null
+                    if (accepted) showDropTarget(false)
+                    accepted
+                }
+                DragEvent.ACTION_DRAG_ENTERED -> {
+                    binding.dropTarget.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).start()
+                    true
+                }
+                DragEvent.ACTION_DRAG_EXITED -> {
+                    binding.dropTarget.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                    true
+                }
+                DragEvent.ACTION_DROP -> {
+                    val sent = shareDroppedPayload(event)
+                    if (sent) {
+                        binding.dropTargetTitle.setText(R.string.drop_sent)
+                        binding.dropTargetSubtitle.text = getString(R.string.kde_connect)
+                    }
+                    binding.dropTarget.postDelayed({ hideDropTarget() }, 900)
+                    sent
+                }
+                DragEvent.ACTION_DRAG_ENDED -> {
+                    if (!event.result) hideDropTarget()
+                    true
+                }
+                else -> true
+            }
+        }
+    }
+
+    private fun linkDeviceId(): String? {
+        val selected = mCurrentDevice?.let { KdeConnect.getInstance().getDevice(it) }
+        if (selected?.isPaired == true && selected.isReachable) return selected.deviceId
+        return KdeConnect.getInstance().devices.values
+            .firstOrNull { it.isPaired && it.isReachable }
+            ?.deviceId
+    }
+
+    private fun shareDroppedPayload(event: DragEvent): Boolean {
+        val deviceId = linkDeviceId() ?: return false
+        val plugin = KdeConnect.getInstance().getDevicePlugin(deviceId, SharePlugin::class.java) ?: return false
+        val clip = event.clipData ?: return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            dragPermissions?.release()
+            dragPermissions = requestDragAndDropPermissions(event)
+        }
+
+        val uris = ArrayList<Uri>()
+        val text = ArrayList<String>()
+        for (index in 0 until clip.itemCount) {
+            val item = clip.getItemAt(index)
+            item.uri?.let { uris.add(it) }
+                ?: item.coerceToText(this)?.toString()?.takeIf { it.isNotBlank() }?.let { text.add(it) }
+        }
+
+        val shareIntent = when {
+            uris.size > 1 -> Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "*/*"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            uris.size == 1 -> Intent(Intent.ACTION_SEND).apply {
+                type = contentResolver.getType(uris.first()) ?: "*/*"
+                putExtra(Intent.EXTRA_STREAM, uris.first())
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            text.isNotEmpty() -> Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text.joinToString("\n"))
+            }
+            else -> return false
+        }
+        plugin.share(shareIntent)
+        return true
+    }
+
+    private fun showDropTarget(sent: Boolean) {
+        binding.dropTargetTitle.setText(if (sent) R.string.drop_sent else R.string.drop_to_share_title)
+        binding.dropTargetSubtitle.setText(R.string.drop_to_share_subtitle)
+        binding.dropTarget.apply {
+            visibility = View.VISIBLE
+            alpha = 0f
+            scaleX = 0.9f
+            scaleY = 0.9f
+            animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
+        }
+    }
+
+    private fun hideDropTarget() {
+        binding.dropTarget.animate().alpha(0f).scaleX(0.92f).scaleY(0.92f).setDuration(140)
+            .withEndAction { binding.dropTarget.visibility = View.GONE }
+            .start()
     }
 
     private fun onPairResultFromNotification(deviceId: String?, pairStatus: String): String? {

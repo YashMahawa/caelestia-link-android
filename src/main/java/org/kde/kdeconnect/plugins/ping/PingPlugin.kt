@@ -14,6 +14,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.telecom.TelecomManager
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -38,6 +39,17 @@ class PingPlugin : Plugin() {
         if (np.type != PACKET_TYPE_PING) {
             Log.e(LOG_TAG, "Ping plugin should not receive packets other than pings!")
             return false
+        }
+
+        if (np.has("message") && np.getString("message") == COMMAND_ANSWER_CALL) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) {
+                Log.w(LOG_TAG, "Cannot answer: ANSWER_PHONE_CALLS permission is missing")
+                return true
+            }
+            val telecom = ContextCompat.getSystemService(context, TelecomManager::class.java)
+            @Suppress("DEPRECATION")
+            telecom?.acceptRingingCall()
+            return true
         }
 
         val mutableUpdateFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -95,5 +107,6 @@ class PingPlugin : Plugin() {
     companion object {
         private const val PACKET_TYPE_PING = "kdeconnect.ping"
         private const val LOG_TAG = "PingPlugin"
+        private const val COMMAND_ANSWER_CALL = "__caelestia_link_answer_call__"
     }
 }
